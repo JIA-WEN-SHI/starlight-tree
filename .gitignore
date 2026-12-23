@@ -1,0 +1,15 @@
+*.mp4
+*.mov
+*.webm
+*.html
+!index.html
+*.jpg
+!preview.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+.DS_Store
+Thumbs.db
+.env*
+node_modules/
