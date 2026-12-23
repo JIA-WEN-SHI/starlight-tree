@@ -50,7 +50,7 @@ const float lens30=1410.;
 const vec2 pivot30=vec2(960.,502.);
 // One continuous orbit with ease-in and no return or side-to-side pan.
 float azimuth(){
-  return radians(72.*ramp30(4.92,14.43))+drag;
+  return drag;
 }
 float altitude(){
   return radians(3.55*ramp30(4.98,7.41)-6.1*ramp30(7.41,13.68));
@@ -62,7 +62,7 @@ float cameraRadius(){
   return lens30*(1.-.039*ramp30(5.36,7.93)+.066*ramp30(7.93,10.49)-.049*ramp30(10.49,14.2));
 }
 vec2 opticalCenter(){
-  return pivot30+vec2(-57.*ramp30(5.5,14.73),11.*ramp30(5.37,7.77)+6.*ramp30(10.48,13.97));
+  return pivot30+vec2(-318.*ramp30(5.26,8.83),13.*ramp30(5.37,7.77)+4.*sin(.74*t)*ramp30(8.,11.));
 }
 vec3 cameraFrame(vec3 world){
     vec3 rel=world-vec3(pivot30,0.);
@@ -82,6 +82,7 @@ vec2 horizon30(vec2 position){
     ray.yz=turnP(ray.yz,-altitude());
     ray.xz=turnP(ray.xz,-azimuth());
     float longitude=atan(ray.x,-ray.z);
+    longitude-=6.2831853*floor((longitude+azimuth()+3.14159265)/6.2831853);
     float latitude=atan(ray.y,length(ray.xz));
     vec2 neutral=position-pivot30;
     vec2 offset=vec2(longitude-atan(neutral.x,lens30),latitude-atan(neutral.y,length(vec2(neutral.x,lens30))));
@@ -128,7 +129,9 @@ float swing(int j,float k){
 }
 float yaw30(int j,float k){
   const float angles[7]=float[7](12.,-11.,2.,-26.,4.,-39.,2.);
-  return arrangement+radians(angles[slot31(j,k)])+.207*sin(1.71*t+phase(j,k))+treeTurn();
+  float worldAngle=arrangement+azimuth()+treeTurn();
+  float limit=globe(j,k)?.24:.62;
+  return -azimuth()+limit*sin(worldAngle+radians(angles[slot31(j,k)])*1.47)+.141*sin(1.71*t+phase(j,k));
 }
 float tilt31(int j,float k){
   return .12*sin(1.39*t+phase(j,k))-.071*k;
@@ -179,7 +182,7 @@ float shadeAt(vec2 xy){
          vec2 q=inverse(basis)*v*20./radiusScale(j,k);
          d=max(abs(q.x)-142.,abs(q.y)-165.);
       }
-      dim*=1.-(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
+      dim*=1.-(.49+.51*smoothstep(-155.,35.,cameraFrame(o).z))*(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
   }
   return dim;
 }
@@ -359,7 +362,7 @@ void main(){
   }
   if(kind==9){
     xy=p.xy;
-    float age=t-(6.34+p.z*2.88);
+    float age=t-(6.85+p.z*3.00);
     float f=exp(-sq(age/.066));
     float scatter=(1.-ease(-.05,.3,age));
     xy+=scatter*vec2(a-.5,b-.5)*.024;
@@ -379,7 +382,10 @@ void main(){
     }
     if(kind==2)size*=mix(1.,cs.z,u30);
   }
-  if(kind==9)xy.y+=.116*u30;
+  if(kind==9){
+    xy=(xy-vec2(.001,1.522))*1.39+vec2(.733,.723);
+    size*=1.28;
+  }
 
   if(kind==11){
     float q=max(t-4.8,0.),depth=p.z;
@@ -397,7 +403,7 @@ void main(){
     float q=max(0.,t-5.1);
     float v=fract(p.x+q*(.043+.017*aux)+.0012*p.z);
     float dx=(v-.5)*3.94;
-    float x=dx-azimuth()*1.75;
+    float x=dx-azimuth()*.69;
     float angle=t*.41;
     float wave=.345+.17*cos(2.14*x-angle+.55)-.065*sin(x*3.75+.38*t);
     float ribbon=b<.58?0.:(b<.78?1.:-1.);
@@ -409,8 +415,9 @@ void main(){
     float pulse=.79+.48*sin(t*2.91+51.*a);
     float cloud=.36+.64*sq(cos(6.8*v+1.5*aux+.17*t));
     float spread=exp(-.98*abs(p.y)-.13*sq(p.z));
-    lum*=smoothstep(5.56,9.75,t)*smoothstep(.17,.68,abs(xy.x))*(1.-smoothstep(.66,.96,xy.y));
+    lum*=smoothstep(5.56,9.75,t)*smoothstep(.17,.68,abs(xy.x+.523*ramp30(5.26,8.83)))*(1.-smoothstep(.66,.96,xy.y));
     float front=exp(-sq((x+1.86-mod(q*.73+1.64,3.72))/.17));
+    lum*=1.-.86*smoothstep(.21,.48,xy.x)*smoothstep(.38,.58,xy.y);
     lum*=spread*pulse*cloud*(.94+.28*cos(x*10.3-1.2*t)+1.5*front);
     if(id>.5){style=1.;lum*=3.6;size*=1.72;}
     else {lum*=1.96;size*=1.86;}
@@ -425,6 +432,7 @@ void main(){
   if(t>5.8&&(kind<=3||kind==8||kind==10||kind==12))lum*=shadeAt(vec2(960.,0.)+607.5*xy);
 
   vec3 rgb=mix(vec3(.59,.836,1.),vec3(1.,.987,.974),tone);
+  if(kind==9)rgb=mix(vec3(.18,.92,.55),vec3(.65,1.,.81),tone);
   energy=rgb*lum;
   gl_Position=lum>.0009?vec4(xy.x*2./aspect,1.-xy.y*1.125,0.,1.):vec4(2.,2.,0.,1.);
   gl_PointSize=max(1.,scale*size);
@@ -509,8 +517,8 @@ vec3 winter(vec2 p){
   pin+=stars(coord*.998+9.8,172.,.41,.00041,.26)*veil*1.68;
   air+=pin*(.87+.53*veil)*(1.-.87*shot.x);
   float extension=max(0.,side-.5);
-  float dist=.84*extension+.004*sin(51.*extension);
-  vec2 tc=vec2(clamp(s.x,0.,1.)-sign(s.x-.5)*dist,1.-above*(1.+(.33+.09*sin(71.*extension))*smoothstep(.003,.115,extension))/.32);
+  float dist=.83*extension+.006*sin(43.*extension);
+  vec2 tc=vec2(1.-abs(1.-mod(clamp(s.x,0.,1.)-sign(s.x-.5)*dist,2.)),1.-above*(1.+(.33+.09*sin(71.*extension))*smoothstep(.003,.115,extension))/.32);
   float mountain=texture(mountains,tc).r;
   float mask=smoothstep(.004,.103,mountain);
   if(shot.x>.01){
@@ -526,7 +534,7 @@ vec3 winter(vec2 p){
     mask=mix(mask,coverage/18.,shot.x);
   }
   float high=smoothstep(.019,.21,above);
-  float screenCenter=abs(uv.x-.5);
+  float screenCenter=abs(uv.x-.5+.1656*smoothstep(5.26,8.83,t));
   float light=mountain*(.35+.65*high)*(1.-.82*smoothstep(4.96,6.91,t)*(1.-smoothstep(.10,.27,screenCenter)));
   vec3 rock=vec3(.006,.014,.03)+vec3(.012,.041,.078)*high;
   rock+=mix(vec3(.266,.396,.598),vec3(.584,.698,.819),high)*light;
@@ -535,6 +543,7 @@ vec3 winter(vec2 p){
   night*=1.-.30*shot.x;
   night*=mix(1.,.71,opening*(1.-smoothstep(.05,.45,side)));
   night*=1.-.24*smoothstep(.29,.55,side);
+  night*=1.-.51*smoothstep(.5,.7,uv.x)*smoothstep(6.,8.8,t)*exp(-sq((uv.y-.48)/.22));
   night*=smoothstep(-.004,.073,above);
   night+=vec3(.012,.026,.049)*fall(above/.014);
   return night;
@@ -546,7 +555,7 @@ const float lens30=1410.;
 const vec2 pivot30=vec2(960.,502.);
 // One continuous orbit with ease-in and no return or side-to-side pan.
 float azimuth(){
-  return radians(72.*ramp30(4.92,14.43))+drag;
+  return drag;
 }
 float altitude(){
   return radians(3.55*ramp30(4.98,7.41)-6.1*ramp30(7.41,13.68));
@@ -558,7 +567,7 @@ float cameraRadius(){
   return lens30*(1.-.039*ramp30(5.36,7.93)+.066*ramp30(7.93,10.49)-.049*ramp30(10.49,14.2));
 }
 vec2 opticalCenter(){
-  return pivot30+vec2(-57.*ramp30(5.5,14.73),11.*ramp30(5.37,7.77)+6.*ramp30(10.48,13.97));
+  return pivot30+vec2(-318.*ramp30(5.26,8.83),13.*ramp30(5.37,7.77)+4.*sin(.74*t)*ramp30(8.,11.));
 }
 vec3 cameraFrame(vec3 world){
     vec3 rel=world-vec3(pivot30,0.);
@@ -578,6 +587,7 @@ vec2 horizon30(vec2 position){
     ray.yz=turnP(ray.yz,-altitude());
     ray.xz=turnP(ray.xz,-azimuth());
     float longitude=atan(ray.x,-ray.z);
+    longitude-=6.2831853*floor((longitude+azimuth()+3.14159265)/6.2831853);
     float latitude=atan(ray.y,length(ray.xz));
     vec2 neutral=position-pivot30;
     vec2 offset=vec2(longitude-atan(neutral.x,lens30),latitude-atan(neutral.y,length(vec2(neutral.x,lens30))));
@@ -624,7 +634,9 @@ float swing(int j,float k){
 }
 float yaw30(int j,float k){
   const float angles[7]=float[7](12.,-11.,2.,-26.,4.,-39.,2.);
-  return arrangement+radians(angles[slot31(j,k)])+.207*sin(1.71*t+phase(j,k))+treeTurn();
+  float worldAngle=arrangement+azimuth()+treeTurn();
+  float limit=globe(j,k)?.24:.62;
+  return -azimuth()+limit*sin(worldAngle+radians(angles[slot31(j,k)])*1.47)+.141*sin(1.71*t+phase(j,k));
 }
 float tilt31(int j,float k){
   return .12*sin(1.39*t+phase(j,k))-.071*k;
@@ -675,7 +687,7 @@ float shadeAt(vec2 xy){
          vec2 q=inverse(basis)*v*20./radiusScale(j,k);
          d=max(abs(q.x)-142.,abs(q.y)-165.);
       }
-      dim*=1.-(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
+      dim*=1.-(.49+.51*smoothstep(-155.,35.,cameraFrame(o).z))*(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
   }
   return dim;
 }
@@ -684,7 +696,7 @@ void main(){
   vec2 p=vec2((uv.x-.5)*aspect,(1.-uv.y)*1.7777778);
   float on=smoothstep(4.72,6.87,t);
   vec3 night=winter(p);
-  float moon=fall(p.x/.154);
+  float moon=fall((p.x+.523*ramp30(5.26,8.83))/.154);
   float burst=fall((t-4.65)/.225);
   float crown=cam.w>0.?.88888889+(.266-cam.y)*4.65116279/cam.z:.24;
   night+=vec3(.55,.75,1.)*(.071*moon*fall((p.y-.257)/.19)*on+burst*.37*fall(length(p-vec2(0.,crown))/.42));
@@ -989,7 +1001,7 @@ for(let i=0;i<3;i++){
   gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16);gl.enableVertexAttribArray(i);
 }
 gl.bindVertexArray(null);
-let layers=[],width,height,aspect,scale,drag=0,clockTime=0;
+let layers=[],width,height,aspect,scale,drag=0,clockTime=0,bearing=0;
 function resize(w,h){
   canvas.width=width=w;canvas.height=height=h;aspect=w*H/h;scale=h/1920;
   for(let img of layers){gl.deleteTexture(img.tex);gl.deleteFramebuffer(img.fb)}
@@ -1039,10 +1051,18 @@ function useCamera(program,c){
 
 function draw(t){const rig=cameraAt(t);
   clockTime=t;
+  const ramp=(a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)};
+  // Smooth acceleration with no reversal. The final frame still has forward motion.
+  const shotAngle=options.duration===14?72*ramp(4.92,14.43):(()=>{
+    const x=Math.max(0,t-4.92);
+    const travel= x<3 ? x*x/6 : x-1.5;
+    return 26.39*travel;
+  })();
+  bearing=shotAngle*Math.PI/180+drag;
   gl.viewport(0,0,width,height);gl.bindFramebuffer(gl.FRAMEBUFFER,layers[0].fb);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(stars.p);useCamera(stars,rig);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  gl.uniform1f(stars.t,t);gl.uniform1f(stars.aspect,aspect);gl.uniform1f(stars.scale,scale);gl.uniform1f(stars.drag,drag);
+  gl.uniform1f(stars.t,t);gl.uniform1f(stars.aspect,aspect);gl.uniform1f(stars.scale,scale);gl.uniform1f(stars.drag,bearing);
   gl.bindVertexArray(vao);
   for(let g of groups){
     if(g.from<=t&&t<g.to){gl.uniform1i(stars.kind,g.kind);gl.drawArrays(gl.POINTS,g.start,g.n)}
@@ -1057,7 +1077,7 @@ function draw(t){const rig=cameraAt(t);
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
-  gl.useProgram(finish.p);useCamera(finish,rig);gl.uniform1f(finish.t,t);gl.uniform1f(finish.drag,drag);gl.uniform1f(finish.aspect,aspect);
+  gl.useProgram(finish.p);useCamera(finish,rig);gl.uniform1f(finish.t,t);gl.uniform1f(finish.drag,bearing);gl.uniform1f(finish.aspect,aspect);
   for(let i=0;i<6;i++){
     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i].tex);
     gl.uniform1i(i===0?finish.mainImg:finish["b"+(i-1)],i);
@@ -1088,7 +1108,7 @@ const float lens30=1410.;
 const vec2 pivot30=vec2(960.,502.);
 // One continuous orbit with ease-in and no return or side-to-side pan.
 float azimuth(){
-  return radians(72.*ramp30(4.92,14.43))+drag;
+  return drag;
 }
 float altitude(){
   return radians(3.55*ramp30(4.98,7.41)-6.1*ramp30(7.41,13.68));
@@ -1100,7 +1120,7 @@ float cameraRadius(){
   return lens30*(1.-.039*ramp30(5.36,7.93)+.066*ramp30(7.93,10.49)-.049*ramp30(10.49,14.2));
 }
 vec2 opticalCenter(){
-  return pivot30+vec2(-57.*ramp30(5.5,14.73),11.*ramp30(5.37,7.77)+6.*ramp30(10.48,13.97));
+  return pivot30+vec2(-318.*ramp30(5.26,8.83),13.*ramp30(5.37,7.77)+4.*sin(.74*t)*ramp30(8.,11.));
 }
 vec3 cameraFrame(vec3 world){
     vec3 rel=world-vec3(pivot30,0.);
@@ -1120,6 +1140,7 @@ vec2 horizon30(vec2 position){
     ray.yz=turnP(ray.yz,-altitude());
     ray.xz=turnP(ray.xz,-azimuth());
     float longitude=atan(ray.x,-ray.z);
+    longitude-=6.2831853*floor((longitude+azimuth()+3.14159265)/6.2831853);
     float latitude=atan(ray.y,length(ray.xz));
     vec2 neutral=position-pivot30;
     vec2 offset=vec2(longitude-atan(neutral.x,lens30),latitude-atan(neutral.y,length(vec2(neutral.x,lens30))));
@@ -1166,7 +1187,9 @@ float swing(int j,float k){
 }
 float yaw30(int j,float k){
   const float angles[7]=float[7](12.,-11.,2.,-26.,4.,-39.,2.);
-  return arrangement+radians(angles[slot31(j,k)])+.207*sin(1.71*t+phase(j,k))+treeTurn();
+  float worldAngle=arrangement+azimuth()+treeTurn();
+  float limit=globe(j,k)?.24:.62;
+  return -azimuth()+limit*sin(worldAngle+radians(angles[slot31(j,k)])*1.47)+.141*sin(1.71*t+phase(j,k));
 }
 float tilt31(int j,float k){
   return .12*sin(1.39*t+phase(j,k))-.071*k;
@@ -1193,17 +1216,17 @@ vec3 charm30(int j,float k){
   return hook30(j,k)+suspension+arm;
 }
 // Mask the trees and stars through the silhouette. The frame uses its own tangents.
-float shadeAt(vec2 xy){
+float shadeAt(vec2 xy, int selfID, float ownDepth){
   if(t<5.81||abs(xy.x-opticalCenter().x)>478.||xy.y<104.||xy.y>976.)return 1.;
   float dim=1.;
   for(int i=0;i<7;i++){
-      int j=i/2;
+      if(i==selfID)continue; int j=i/2;
       float k=(i%2==0)?-1.:1.;
       float u=t-beat(j,k);
       if(u<.69)continue;
       if(abs(xy.y-(branchRoot(i).y+99.))>221.)continue;
       vec3 o=charm30(j,k),c=toScreen(o);
-      vec2 v=xy-c.xy;
+      if(cameraFrame(o).z<ownDepth+4.)continue; vec2 v=xy-c.xy;
       if(abs(v.x)>151.||abs(v.y)>161.)continue;
       float d;
       if(globe(j,k)){
@@ -1217,7 +1240,7 @@ float shadeAt(vec2 xy){
          vec2 q=inverse(basis)*v*20./radiusScale(j,k);
          d=max(abs(q.x)-142.,abs(q.y)-165.);
       }
-      dim*=1.-(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
+      dim*=1.-(.49+.51*smoothstep(-155.,35.,cameraFrame(o).z))*(globe(j,k)?.94:.976)*(1.-smoothstep(-11.,24.,d))*smoothstep(.75,1.22,u);
   }
   return dim;
 }
@@ -1322,7 +1345,8 @@ void main(){
         if(part==6)lum*=kind==0?1.55:1.27;
     }
     vec3 proj=toScreen(vec3(xy,worldZ));xy=proj.xy;size*=proj.z;
-    float strength=lum*sparkle;
+    float strength=lum*sparkle*(.55+.45*smoothstep(-170.,5.,cameraFrame(charm30(lane,k)).z));
+    if(strength>.002)strength*=shadeAt(xy,slot31(lane,k),cameraFrame(charm30(lane,k)).z);
     energy=mix(vec3(.50,.765,1.),vec3(1.,.996,.988),.32+.66*f)*strength;
     gl_Position=strength>.001?vec4(xy.x/960.-1.,1.-xy.y/540.,0.,1.):vec4(2.,2.,0.,1.);
     gl_PointSize=max(1.,size*scale*(1920./1080.));
@@ -1671,7 +1695,7 @@ if(pick.shape==="card"){
   function paint(t){
     if(t<4.76)return;
     gl.useProgram(shade.p);gl.uniform1f(shade.t,t);
-    gl.uniform1f(shade.scale,scale);gl.uniform1f(shade.drag,drag);
+    gl.uniform1f(shade.scale,scale);gl.uniform1f(shade.drag,bearing);
     gl.bindVertexArray(array);gl.drawArrays(gl.POINTS,0,count);
   }
 
@@ -1679,7 +1703,7 @@ if(pick.shape==="card"){
   return paint;
 }
 let paintGift=makeSnowlight(options);
-return {draw,resize,turn(n){drag=Math.min(.34,Math.max(-1.08,drag+n))},reset(){drag=0},get rotation(){return drag},
+return {draw,resize,turn(n){drag+=n},reset(){drag=0},get rotation(){return drag},
         change(opt){const next=makeSnowlight(opt);paintGift.dispose();paintGift=next},
         get ready(){return gl.getError()===0}};
 }

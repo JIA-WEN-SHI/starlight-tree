@@ -21,8 +21,8 @@
 </div>
 <div id="transport">
 <button id="play" aria-label="从头播放">▶　从头播放</button>
-<input type="range" id="seek" min="0" max="14" step=".01" value="12.4" aria-label="播放进度">
-<output id="clock">00:12 / 00:14</output>
+<input type="range" id="seek" min="0" max="22" step=".01" value="21.64" aria-label="播放进度">
+<output id="clock">00:21 / 00:22</output>
 <button id="fullscreen" title="全屏预览" aria-label="全屏预览"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7V1H7 M13 1H19V7 M19 13V19H13 M7 19H1V13"/></svg></button>
 </div>
 <div class="legend"><span>左右拖动，转一转圣诞树</span><button id="resetView">回到正面</button></div>
@@ -42,16 +42,21 @@
 <label>上下<input id="panY" type="range" min="-80" max="80" value="0"></label>
 <label><input type="checkbox" id="invert"> 反转明暗</label>
 </div>
+<div class="line tools"><label for="duration">时长</label><select id="duration"><option value="22">22 秒 · 环绕一周</option><option value="14">14 秒 · 经典</option></select></div>
+<div class="line tools"><label for="musicMode">配乐</label>
+<select id="musicMode"><option value="original">原声</option><option id="mySong" value="custom" hidden>我的音乐</option><option value="silent">静音</option></select>
+<button id="swap" type="button">换音乐</button>
+<input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" id="audioFile" hidden></div>
 <label class="line" for="note"><strong>片尾祝福</strong><span id="len">0 / 28</span></label>
 <input id="note" placeholder="例：明年也一起拍很多很多照片吧" maxlength="28" autocomplete="off">
 </fieldset>
 <div class="exports"><button id="export">导出视频</button><button id="card">保存互动贺卡</button></div>
 <div id="job" hidden><progress value="0" max="1" id="progress"></progress><button id="cancel">取消</button></div>
-<p id="status" role="status" aria-live="polite">14 秒无声 MP4　·　单文件 HTML 贺卡</p>
+<p id="status" role="status" aria-live="polite">点「从头播放」听原声，可换成自己的音乐。</p>
 <a hidden id="again" download>重新下载</a>
 </section>
 </main>
-<footer><span>照片仅在本机处理，刷新页面会清空修改。示例人物由 AI 生成。</span><span>NEOROLAB　✧　星光来信</span></footer>
+<footer><span>照片和自选音乐仅在本机处理，刷新页面会清空修改。示例人物由 AI 生成。</span><span>NEOROLAB　✧　星光来信</span></footer>
 <noscript>请在启用 JavaScript 的浏览器中打开。</noscript>
-<script src="assets.js"></script><script src="engine.js"></script><script src="photo.js"></script><script src="video.js"></script><script src="player.js"></script><script src="app.js"></script>
+<script src="assets.js"></script><script src="engine.js"></script><script src="photo.js"></script><script src="video.js"></script><script src="player.js"></script><script src="soundtrack.js"></script><script src="sound.js"></script><script src="app.js"></script>
 </body></html>

@@ -9,7 +9,7 @@ const defaults=[
   {shape:'card',scene:'cabin'}
 ];
 const labels=['麋鹿','雪人','松林','恋人','家人','旅行','木屋'];
-const options={items:defaults.map(p=>({...p})),note:''};
+const options={items:defaults.map(p=>({...p})),note:'愿每一颗星，都为你亮起',duration:22,mode:'original',song:''};
 const el=id=>document.getElementById(id), files=new Map(), controls=['zoom','contrast','panX','panY'];
 let player,active=3, pending=0, busy=false, job=null, url=null;
 function message(s,warn=false){
@@ -75,6 +75,8 @@ for(const [i,name] of labels.entries()){
   el('items').append(button);showIcon(i);
 }
 select(active);
+el('note').value=options.note;
+el('len').textContent=options.note.length+' / 28';
 el('picker').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el('file').click()}};
 el('file').onchange=async e=>{
   const file=e.target.files[0],i=active;
@@ -141,13 +143,14 @@ function lock(value){
   busy=value;
   el('inputs').disabled=el('card').disabled=el('export').disabled=value;
   el('job').hidden=!value;
+  for(const id of ['play','seek','resetView'])el(id).disabled=value;
   player.sleep(value);
 }
 el('card').onclick=()=>{
   try{
     const html=makeGift(options,player.snapshot());
     download(new Blob([html],{type:'text/html;charset=utf-8'}),'星光来信.html');
-    message('用浏览器打开贺卡。文件包含粒子图和祝福，请只发给想送的人。');
+    message('用浏览器打开贺卡。文件包含粒子图、配乐和祝福，请只发给想送的人。');
   }catch{message('贺卡生成失败，请在电脑的 Chrome 或 Edge 中重试。',true)}
 };
 el('cancel').onclick=()=>job?.abort();
@@ -162,13 +165,41 @@ el('export').onclick=async()=>{
     },job.signal);
     if(job.signal.aborted)throw Error('已取消导出。');
     download(new Blob([file],{type:'video/mp4'}),'星光来信.mp4');
-    message('已生成 14 秒无声视频，可另配喜欢的音乐。');
+    message('已生成 '+options.duration+' 秒'+(options.song?'带声':'无声')+'视频。');
   }catch(e){
-    message(job.signal.aborted?'已取消导出，修改已保留。':'当前设备未能生成视频。请用电脑 Chrome 或 Edge 重试，或保存互动贺卡。',!job.signal.aborted);
+    message(job.signal.aborted?'已取消导出，修改已保留。':e.message==='audio'?'设备不支持自选音乐编码，请改用原声或保存贺卡。':'当前设备未能生成视频。请用电脑 Chrome 或 Edge 重试，或保存互动贺卡。',!job.signal.aborted);
   }finally{job=null;lock(false)}
+};
+async function configureMusic(file){
+  if(busy)return;
+  lock(true);el('job').hidden=true;el('again').hidden=true;
+  const previous=customPCM;
+  try{
+    if(file){
+      message('正在本机读取音乐…');
+      customPCM=await readMusic(file);
+    }
+    const mode=file?'custom':el('musicMode').value;
+    const seconds=Number(el('duration').value);
+    const data=await soundData(mode,seconds);
+    if(file){el('mySong').hidden=false;el('musicMode').value=mode}
+    options.duration=seconds;options.mode=mode;options.song=data;
+    player.setSound();
+    message(mode==='original'?'点「从头播放」听原声，可换成自己的音乐。':mode==='silent'?'预览、贺卡和视频都将静音。':'已选本地音乐，从头截取。较短的片段会循环。');
+  }catch{
+    customPCM=previous;el('duration').value=options.duration;el('musicMode').value=options.mode;
+    message('音乐读取失败，请换用较小的 MP3、M4A 或 WAV。',true);
+  }finally{lock(false)}
+}
+el('duration').onchange=el('musicMode').onchange=()=>configureMusic();
+el('swap').onclick=()=>el('audioFile').click();
+el('audioFile').onchange=e=>{
+  const file=e.target.files?.[0];e.target.value='';
+  if(file)configureMusic(file);
 };
 try{
   player=createPlayer(options,true);
+  configureMusic();
 }catch{
   el('scene').hidden=true;
   el('loading').textContent='当前是静态预览。请使用支持 WebGL 2 的浏览器，开启图形加速。';
